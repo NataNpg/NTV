@@ -273,7 +273,7 @@ fun SettingsScreen(onBack: () -> Unit, onPlaylistRemoved: () -> Unit) {
                 }
             }
             Section("Sobre") {
-                Text("NTV · Versão 1.9 (11)", color = NtvText, fontWeight = FontWeight.Bold)
+                Text("NTV · Versão 1.10 (12)", color = NtvText, fontWeight = FontWeight.Bold)
                 Text(
                     "O NTV é um reprodutor: não fornece nem vende conteúdo. Os canais e títulos exibidos vêm do serviço contratado por você.",
                     color = NtvTextDim, style = MaterialTheme.typography.bodySmall,

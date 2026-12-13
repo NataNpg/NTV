@@ -190,12 +190,11 @@ private fun ChannelRow(channel: Channel, programs: List<EpgProgram>?, onFocus: (
     Row(
         Modifier
             .fillMaxWidth()
-            .tvFocus(RoundedCornerShape(12.dp))
+            .tvFocus(RoundedCornerShape(12.dp), onActive = onFocus)
             .clip(RoundedCornerShape(12.dp))
             .background(NtvSurface)
-            .onFocusChanged { if (it.isFocused) onFocus() }
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

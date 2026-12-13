@@ -30,13 +30,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,6 +82,7 @@ import app.ntv.player.ui.components.SectionHeader
 import app.ntv.player.ui.components.TopNavBar
 import app.ntv.player.ui.components.TvPosterCard
 import app.ntv.player.ui.components.TvTab
+import app.ntv.player.ui.components.tvFocus
 import app.ntv.player.ui.filtered
 import app.ntv.player.ui.isAdult
 import app.ntv.player.ui.isKids
@@ -102,6 +112,8 @@ data class MainUiState(
 )
 
 class MainViewModel(private val container: AppContainer) : ViewModel() {
+    var tab by mutableStateOf(TvTab.NOVIDADES)
+
     val state = combine(
         container.catalog.state,
         container.library.profiles,
@@ -143,13 +155,12 @@ fun MainScreen(
     val vm: MainViewModel = ntvViewModel { MainViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
     val container = (LocalContext.current.applicationContext as NtvApp).container
-    var tabName by rememberSaveable { mutableStateOf(TvTab.LIVE.name) }
-    val tab = TvTab.valueOf(tabName)
+    val tab = vm.tab
 
     Column(Modifier.fillMaxSize().background(NtvBackground)) {
         TopNavBar(
             selected = tab,
-            onSelect = { tabName = it.name },
+            onSelect = { vm.tab = it },
             onSearch = onSearch,
             onSettings = onSettings,
             onProfiles = onProfiles,
@@ -188,6 +199,9 @@ private fun LiveTab(vm: MainViewModel, state: MainUiState, container: AppContain
     var favoritesOnly by remember { mutableStateOf(false) }
     var sortAz by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    var searchActive by remember { mutableStateOf(false) }
+    val searchFocus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     var pinTarget by remember { mutableStateOf<Category?>(null) }
 
     val channels = remember(catalog, selectedCat, favoritesOnly, sortAz, query, favChannelIds) {
@@ -210,7 +224,7 @@ private fun LiveTab(vm: MainViewModel, state: MainUiState, container: AppContain
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
                 Text("CANAIS", color = NtvTextDim, fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
                 Box(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(if (sortAz) NtvAccent else NtvSurface).clickable { sortAz = !sortAz }.padding(horizontal = 12.dp, vertical = 6.dp),
+                    Modifier.tvFocus(RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(if (sortAz) NtvAccent else NtvSurface).clickable { sortAz = !sortAz }.padding(horizontal = 12.dp, vertical = 6.dp),
                 ) { Text(if (sortAz) "A–Z" else "Nº", color = NtvText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -233,14 +247,35 @@ private fun LiveTab(vm: MainViewModel, state: MainUiState, container: AppContain
             }
         }
         Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 14.dp)) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text("Buscar canal por nome ou número", color = NtvTextDim, fontSize = 14.sp) },
-                leadingIcon = { Icon(Icons.Filled.Search, null, tint = NtvTextDim) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-            )
+            Box(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Buscar canal por nome ou número", color = NtvTextDim, fontSize = 14.sp) },
+                    leadingIcon = { Icon(Icons.Filled.Search, null, tint = NtvTextDim) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(searchFocus)
+                        .focusProperties { canFocus = searchActive }
+                        .onFocusChanged { if (!it.isFocused) searchActive = false }
+                        .onPreviewKeyEvent { ev ->
+                            if (ev.type == KeyEventType.KeyDown && ev.key in setOf(Key.Back, Key.Escape, Key.DirectionDown, Key.DirectionUp)) {
+                                searchActive = false
+                                focusManager.clearFocus()
+                            }
+                            false
+                        },
+                )
+                if (!searchActive) {
+                    Box(
+                        Modifier.matchParentSize()
+                            .tvFocus(RoundedCornerShape(4.dp))
+                            .clickable(interactionSource = null, indication = null) { searchActive = true },
+                    )
+                }
+            }
+            LaunchedEffect(searchActive) { if (searchActive) searchFocus.requestFocus() }
             if (channels.isEmpty()) {
                 EmptyBox("Nenhum canal encontrado.")
             } else {
@@ -251,7 +286,7 @@ private fun LiveTab(vm: MainViewModel, state: MainUiState, container: AppContain
                             program = epg[ch.id]?.firstOrNull { System.currentTimeMillis() in it.start until it.end },
                             selected = current?.id == ch.id,
                             onClick = { selectedChannel = ch; vm.loadEpg(ch.id) },
-                            onFocus = { vm.loadEpg(ch.id) },
+                            onFocus = { selectedChannel = ch; vm.loadEpg(ch.id) },
                         )
                     }
                 }

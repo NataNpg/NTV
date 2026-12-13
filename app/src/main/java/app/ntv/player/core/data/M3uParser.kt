@@ -54,8 +54,14 @@ object M3uParser {
             MOVIE_GROUP_REGEX.containsMatchIn(group) -> ContentKind.MOVIE
             epRegex.containsMatchIn(name) -> ContentKind.SERIES
             videoExtRegex.containsMatchIn(u) -> ContentKind.MOVIE
-            // painéis servem VOD como token sem extensão; live de painel Xtream carrega /ts ou .m3u8
-            !u.substringAfterLast('/').contains('.') -> ContentKind.MOVIE
+            // token sem extensão: id numérico (/user/pass/8170505) sem evidência de VOD é canal ao vivo
+            // (marcas GLOBO/PREMIERE/ESPN e 24h); VOD de painel vem /play/<token alfanumérico> ou com ano/logo TMDB
+            !u.substringAfterLast('/').contains('.') -> {
+                val last = u.substringAfterLast('/')
+                if (last.isNotEmpty() && last.all { it.isDigit() } && !vodStrong &&
+                    !MOVIE_GROUP_REGEX.containsMatchIn(group) && !SERIES_GROUP_REGEX.containsMatchIn(group)
+                ) ContentKind.LIVE else ContentKind.MOVIE
+            }
             else -> ContentKind.LIVE
         }
     }

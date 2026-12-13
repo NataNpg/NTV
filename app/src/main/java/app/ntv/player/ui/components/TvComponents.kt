@@ -5,6 +5,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,6 +98,7 @@ fun BrandTile(brand: app.ntv.player.ui.StreamingBrand, onClick: () -> Unit) {
         Modifier
             .width(132.dp)
             .height(74.dp)
+            .tvFocus(RoundedCornerShape(10.dp))
             .clip(RoundedCornerShape(10.dp))
             .background(Brush.linearGradient(listOf(brand.color, brand.color.copy(alpha = 0.55f))))
             .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)), RoundedCornerShape(10.dp))
@@ -191,15 +195,14 @@ fun RatingBadge(rating: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun NavPill(tab: TvTab, selected: Boolean, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(8.dp)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             Modifier
+                .tvFocus(shape)
                 .clip(shape)
                 .background(if (selected) NtvAccent else NtvSurface)
-                .border(BorderStroke(if (focused && !selected) 1.5.dp else 1.dp, if (focused) NtvAccentLight else if (selected) NtvAccent else NtvOutline), shape)
-                .onFocusChanged { focused = it.isFocused }
+                .border(BorderStroke(1.dp, if (selected) NtvAccent else NtvOutline), shape)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 9.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -235,6 +238,7 @@ fun SortFilterBar(
             val sel = s == sort
             Box(
                 Modifier
+                    .tvFocus(RoundedCornerShape(8.dp))
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (sel) NtvAccent else NtvSurface)
                     .border(BorderStroke(1.dp, if (sel) NtvAccent else NtvOutline), RoundedCornerShape(8.dp))
@@ -248,6 +252,7 @@ fun SortFilterBar(
         Box {
             Row(
                 Modifier
+                    .tvFocus(RoundedCornerShape(8.dp))
                     .clip(RoundedCornerShape(8.dp))
                     .background(NtvSurface)
                     .border(BorderStroke(1.dp, NtvOutline), RoundedCornerShape(8.dp))
@@ -308,6 +313,7 @@ fun TopNavBar(
         Row(
             Modifier
                 .weight(1f)
+                .tvFocus(RoundedCornerShape(8.dp))
                 .clip(RoundedCornerShape(8.dp))
                 .background(NtvSurface)
                 .border(BorderStroke(1.dp, NtvOutline), RoundedCornerShape(8.dp))
@@ -321,14 +327,14 @@ fun TopNavBar(
         }
         Spacer(Modifier.width(8.dp))
         Box(
-            Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(NtvSurface).border(BorderStroke(1.dp, NtvOutline), RoundedCornerShape(8.dp)).clickable(onClick = onSettings),
+            Modifier.size(28.dp).tvFocus(RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(NtvSurface).border(BorderStroke(1.dp, NtvOutline), RoundedCornerShape(8.dp)).clickable(onClick = onSettings),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Filled.Info, "Configurações", tint = NtvTextDim, modifier = Modifier.size(14.dp))
         }
         Spacer(Modifier.width(8.dp))
         Box(
-            Modifier.size(28.dp).clip(CircleShape).background(profileColor).clickable(onClick = onProfiles),
+            Modifier.size(28.dp).tvFocus(CircleShape).clip(CircleShape).background(profileColor).clickable(onClick = onProfiles),
             contentAlignment = Alignment.Center,
         ) {
             Text(profileInitial, color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
@@ -349,20 +355,20 @@ fun SectionHeader(title: String, onSeeAll: (() -> Unit)? = null, onPrev: (() -> 
     ) {
         Text(title, color = NtvText, fontWeight = FontWeight.Bold, fontSize = 15.5.sp, modifier = Modifier.weight(1f))
         if (onSeeAll != null) {
-            Row(Modifier.clickable(onClick = onSeeAll).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.tvFocus(RoundedCornerShape(8.dp)).clickable(onClick = onSeeAll).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Ver todos", color = NtvTextDim, fontSize = 11.5.sp)
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = NtvTextDim, modifier = Modifier.size(13.dp))
             }
             Spacer(Modifier.width(8.dp))
         }
         if (onPrev != null) {
-            Box(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).background(NtvSurface).clickable(onClick = onPrev), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(28.dp).tvFocus(RoundedCornerShape(7.dp)).clip(RoundedCornerShape(7.dp)).background(NtvSurface).clickable(onClick = onPrev), contentAlignment = Alignment.Center) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = NtvTextDim, modifier = Modifier.size(13.dp))
             }
             Spacer(Modifier.width(5.dp))
         }
         if (onNext != null) {
-            Box(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).background(NtvSurface).clickable(onClick = onNext), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(28.dp).tvFocus(RoundedCornerShape(7.dp)).clip(RoundedCornerShape(7.dp)).background(NtvSurface).clickable(onClick = onNext), contentAlignment = Alignment.Center) {
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = NtvTextDim, modifier = Modifier.size(13.dp))
             }
         }
@@ -380,18 +386,22 @@ fun TvPosterCard(
     width: androidx.compose.ui.unit.Dp = 120.dp,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val active = focused || hovered
     val shape = RoundedCornerShape(10.dp)
     Column(
         modifier
             .width(width)
             .onFocusChanged { focused = it.isFocused }
+            .hoverable(interaction)
             .clickable(onClick = onClick),
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
-                .glowBorder(focused, shape)
+                .glowBorder(active, shape)
                 .clip(shape)
                 .background(NtvSurfaceHigh),
         ) {
@@ -412,9 +422,9 @@ fun TvPosterCard(
         Spacer(Modifier.height(6.dp))
         Text(
             title,
-            color = if (focused) NtvText else NtvTextDim,
+            color = if (active) NtvText else NtvTextDim,
             fontSize = 12.sp,
-            fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 2,
             minLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -482,7 +492,7 @@ fun HeroBanner(
                 HeroButton("Assistir", Icons.Filled.PlayArrow, primary = true, onClick = onPlay)
                 HeroButton("Mais informações", Icons.Filled.Info, primary = false, onClick = onInfo)
                 Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(NtvSurface.copy(alpha = 0.8f)).border(BorderStroke(1.dp, NtvOutline), RoundedCornerShape(10.dp)).clickable(onClick = onFavorite),
+                    Modifier.size(40.dp).tvFocus(RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).background(NtvSurface.copy(alpha = 0.8f)).border(BorderStroke(1.dp, NtvOutline), RoundedCornerShape(10.dp)).clickable(onClick = onFavorite),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favorito", tint = if (favorite) NtvAccentLight else NtvText, modifier = Modifier.size(19.dp))
@@ -501,14 +511,13 @@ private fun MetaChip(text: String) {
 
 @Composable
 private fun HeroButton(label: String, icon: ImageVector, primary: Boolean, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(10.dp)
     Row(
         Modifier
+            .tvFocus(shape)
             .clip(shape)
             .background(if (primary) NtvAccent else NtvSurface.copy(alpha = 0.7f))
-            .border(BorderStroke(if (focused) 1.5.dp else 1.dp, if (focused) NtvAccentLight else if (primary) NtvAccent else NtvOutline), shape)
-            .onFocusChanged { focused = it.isFocused }
+            .border(BorderStroke(1.dp, if (primary) NtvAccent else NtvOutline), shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -522,7 +531,7 @@ private fun HeroButton(label: String, icon: ImageVector, primary: Boolean, onCli
 @Composable
 fun BackPill(label: String, onClick: () -> Unit) {
     Row(
-        Modifier.padding(start = 28.dp, top = 14.dp, bottom = 6.dp).clip(RoundedCornerShape(10.dp)).background(NtvSurface).border(BorderStroke(1.dp, NtvOutline), RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
+        Modifier.padding(start = 28.dp, top = 14.dp, bottom = 6.dp).tvFocus(RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).background(NtvSurface).border(BorderStroke(1.dp, NtvOutline), RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = NtvText, modifier = Modifier.size(18.dp))

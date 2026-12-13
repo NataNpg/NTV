@@ -21,8 +21,8 @@ android {
         applicationId = "app.ntv.player"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.9"
+        versionCode = 13
+        versionName = "1.11"
     }
 
     signingConfigs {

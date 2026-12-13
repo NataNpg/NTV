@@ -99,6 +99,7 @@ import app.ntv.player.core.model.PlaylistConfig
 import app.ntv.player.core.model.Settings
 import app.ntv.player.core.model.itemKey
 import app.ntv.player.ntvViewModel
+import app.ntv.player.ui.components.tvFocus
 import app.ntv.player.ui.theme.NtvAccent
 import app.ntv.player.ui.theme.NtvAccentLight
 import app.ntv.player.ui.theme.NtvError
@@ -606,6 +607,7 @@ fun PlayerScreen(route: PlayerRoute, onBack: () -> Unit) {
                             Row(
                                 Modifier
                                     .fillMaxWidth()
+                                    .tvFocus(RoundedCornerShape(8.dp))
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (idx == currentIndex) NtvAccent else Color.Transparent)
                                     .clickable { vm.zapTo(idx) }
@@ -622,6 +624,7 @@ fun PlayerScreen(route: PlayerRoute, onBack: () -> Unit) {
                             Row(
                                 Modifier
                                     .fillMaxWidth()
+                                    .tvFocus(RoundedCornerShape(8.dp))
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (idx == currentIndex) NtvAccent else Color.Transparent)
                                     .clickable { vm.playEpisode(ep.id) }

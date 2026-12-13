@@ -5,6 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +40,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,12 +65,20 @@ import app.ntv.player.ui.theme.NtvTextDim
 import coil3.compose.AsyncImage
 
 @Composable
-fun Modifier.tvFocus(shape: RoundedCornerShape = RoundedCornerShape(14.dp)): Modifier {
+fun Modifier.tvFocus(
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(14.dp),
+    onActive: (() -> Unit)? = null,
+): Modifier {
     var focused by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val active = focused || hovered
+    LaunchedEffect(active) { if (active) onActive?.invoke() }
     return this
         .onFocusChanged { focused = it.isFocused }
+        .hoverable(interaction)
         .border(
-            BorderStroke(if (focused) 2.5.dp else 0.dp, if (focused) NtvAccentLight else Color.Transparent),
+            BorderStroke(if (active) 2.5.dp else 0.dp, if (active) NtvAccentLight else Color.Transparent),
             shape,
         )
 }

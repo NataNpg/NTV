@@ -4,6 +4,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +81,7 @@ fun CategorySidebarRow(name: String, count: Int, color: Color, selected: Boolean
     Row(
         Modifier
             .fillMaxWidth()
+            .tvFocus(RoundedCornerShape(10.dp))
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) NtvAccent.copy(alpha = 0.22f) else Color.Transparent)
             .border(BorderStroke(if (selected) 1.5.dp else 0.dp, if (selected) NtvAccentLight else Color.Transparent), RoundedCornerShape(10.dp))
@@ -106,7 +111,10 @@ fun ChannelCard(
     onFocus: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val active = selected || focused
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val active = selected || focused || hovered
+    LaunchedEffect(hovered) { if (hovered) onFocus() }
     val shape = RoundedCornerShape(12.dp)
     val badges = remember(channel.name) { qualityBadges(channel.name) }
     Row(
@@ -116,29 +124,30 @@ fun ChannelCard(
             .clip(shape)
             .background(if (selected) NtvSurfaceHigh else NtvSurface)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }
+            .hoverable(interaction)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(channel.num.toString().padStart(3, '0'), color = NtvTextDim, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.width(40.dp))
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+        Text(channel.num.toString().padStart(3, '0'), color = NtvTextDim, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.width(32.dp))
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(8.dp)).background(Color.White), contentAlignment = Alignment.Center) {
             var logoFailed by remember(channel.id) { mutableStateOf(false) }
             if (channel.logo != null && !logoFailed) {
                 AsyncImage(
                     model = channel.logo,
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize().padding(5.dp),
+                    modifier = Modifier.fillMaxSize().padding(4.dp),
                     contentScale = ContentScale.Fit,
                     onError = { logoFailed = true },
                 )
             } else {
-                Text(channel.name.filter { it.isLetterOrDigit() }.take(2).uppercase(), color = NtvBackground, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                Text(channel.name.filter { it.isLetterOrDigit() }.take(2).uppercase(), color = NtvBackground, fontWeight = FontWeight.Black, fontSize = 13.sp)
             }
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(channel.name, color = NtvText, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(channel.name, color = NtvText, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (badges.isNotEmpty()) {
                     Spacer(Modifier.width(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -147,20 +156,20 @@ fun ChannelCard(
                 }
             }
             if (program != null) {
-                Spacer(Modifier.height(3.dp))
-                Text(program.title, color = NtvTextDim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(2.dp))
+                Text(program.title, color = NtvTextDim, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val now = System.currentTimeMillis()
                 if (now in program.start until program.end && program.end > program.start) {
-                    Spacer(Modifier.height(5.dp))
-                    Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(NtvSurfaceHigh)) {
-                        Box(Modifier.fillMaxWidth(((now - program.start).toFloat() / (program.end - program.start)).coerceIn(0f, 1f)).height(3.dp).background(NtvAccentLight))
+                    Spacer(Modifier.height(4.dp))
+                    Box(Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(2.dp)).background(NtvSurfaceHigh)) {
+                        Box(Modifier.fillMaxWidth(((now - program.start).toFloat() / (program.end - program.start)).coerceIn(0f, 1f)).height(2.dp).background(NtvAccentLight))
                     }
                 }
             }
         }
         if (selected) {
-            Spacer(Modifier.width(10.dp))
-            Text("Ao Vivo", color = NtvAccentLight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.width(8.dp))
+            Text("Ao Vivo", color = NtvAccentLight, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -242,7 +251,7 @@ fun LivePreviewPane(
 @Composable
 private fun PreviewControl(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, tint: Color = NtvText, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).clickable(onClick = onClick),
+        Modifier.size(44.dp).tvFocus(CircleShape).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, desc, tint = tint, modifier = Modifier.size(22.dp))
@@ -256,6 +265,7 @@ fun ProgramCard(program: EpgProgram, current: Boolean, onClick: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
+            .tvFocus(RoundedCornerShape(12.dp))
             .clip(RoundedCornerShape(12.dp))
             .background(if (current) NtvAccent.copy(alpha = 0.18f) else NtvSurface)
             .border(BorderStroke(if (current) 1.5.dp else 1.dp, if (current) NtvAccentLight else NtvOutline), RoundedCornerShape(12.dp))
